@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(python3 leads.py:*)", "WebSearch", "Write(output/**)", "Edit(output/**)"],
+    "deny": ["Read(.env)"]
+  }
+}
