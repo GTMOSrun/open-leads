@@ -1,0 +1,9 @@
+name: A source, signal or idea
+description: Something open-leads should read or do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: {label: What and for which market}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Link to the source and its terms, description: "It has to be public and its terms have to allow this use."}

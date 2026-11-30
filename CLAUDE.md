@@ -18,4 +18,5 @@ Four rules hold whatever else is asked:
 Everything made goes under `output/`, which git ignores: `output/final/` is the finished list,
 `output/components/<run>/` is how it was made.
 
+`python3 leads.py demo` shows the checker at work on invented companies.
 `python3 leads.py --help` lists the free sources. `python3 -m unittest` runs the tests.

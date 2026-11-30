@@ -1,92 +1,113 @@
-# open-leads
+# open-leads: free, open-source alternative to Clay for buying-signal research
 
-Download this folder, open it in Claude Code, and say what you sell. Claude works out who buys it, tests which
-buying signals turn up in your market, and hands you a list of companies with the event, the date, the source and
-a line to open the call with.
+Say what you sell. Claude Code finds companies where something just happened, and plain code opens each source and throws out the ones where the quote or date isn't there. It covers the research part of Clay, and it doesn't find emails. No API keys, but you need a Claude plan that includes Claude Code.
 
-It's free and MIT licensed. It's made by [GTM/os](https://gtmos.run/?utm_source=github&utm_medium=open-leads&utm_campaign=readme).
+[![Stars](https://img.shields.io/github/stars/GTMOSrun/open-leads)](https://github.com/GTMOSrun/open-leads)
+[![License: MIT](https://img.shields.io/github/license/GTMOSrun/open-leads)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/GTMOSrun/open-leads)](https://github.com/GTMOSrun/open-leads/commits/main)
+[![Tests](https://github.com/GTMOSrun/open-leads/actions/workflows/test.yml/badge.svg)](https://github.com/GTMOSrun/open-leads/actions/workflows/test.yml)
 
-![A sample list. Every company in it is invented.](docs/sample.png)
+![The checker keeps five of twelve invented companies and says why it threw out the other seven](assets/demo.gif)
 
-## Use it
+## Quickstart
 
-You need [Claude Code](https://claude.com/claude-code) and Python 3.9 or newer. There's nothing to install and no
-API key to set up.
+See the checker work, on invented companies. You need Python 3.9 or newer, and nothing to install or sign up for:
 
 ```
-git clone https://github.com/GTMOSrun/open-leads
-cd open-leads
-claude
+git clone https://github.com/GTMOSrun/open-leads && cd open-leads && python3 leads.py demo
 ```
 
-Then ask:
+Then your own market, with [Claude Code](https://code.claude.com/docs/en/overview):
 
-> Find me leads. We're yourcompany.com.
+```
+claude "Find me leads. We're yourcompany.com."
+```
 
-Or only part of it:
-
-> What are the best buying signals for a company that sells commercial roofing in Texas?
-
-> Which data sources should I watch if I sell to hospitals?
-
-Claude shows you who it thinks you sell to before it searches. Fix what's wrong there, because everything after
-depends on it. A run uses your own Claude plan.
-
-No git? Use the green Code button, Download ZIP, and open the folder in Claude Code.
+Say yes when Claude Code asks whether you trust the folder. It shows you who it thinks you sell to and asks what's wrong. Fix it there, because everything after depends on it. Our last test run, on our own site, took nine minutes and kept ten leads.
 
 ## What you get
 
-- **Leads with a reason.** Companies where something dated just happened that tends to come before buying what you
-  sell. When there aren't enough, companies that fit, marked as fit.
-- **Your signals, tested.** Six to eight for your market, with how many searches were run, how many results came
-  back and how many leads survived. For web searches the result count is Claude's own. Zeros stay in.
-- **Where to look.** The best sources for your market, free ones first.
-- A web page and a spreadsheet in `output/final/`.
+- Companies with a dated event that tends to come before buying what you sell, with the source, the quote and a line to open the call.
+- Six to eight buying signals for your market, each one searched for, including the ones that came back empty.
+- The best data sources for your market, free ones first.
+- Every company that was thrown out, and why.
+- A web page and a spreadsheet, on your own computer.
 
-## Why you can trust a row
+![A report made by the demo. Every company in it is invented.](assets/report.png)
 
-Language models invent things, so a model's word isn't enough to get a company on the list. Before the report, plain
-code opens each source and throws a lead out when:
+## How it works
 
-- the quote isn't on the page
-- the event is undated, in the future or too old
-- the website can't be tied to the company
-- it's outside your countries or your size
-- it's you, a competitor you excluded, or a repeat
+```mermaid
+flowchart LR
+  A[You say what you sell] --> B[Claude drafts your buyer, you correct it]
+  B --> C[Claude guesses signals and searches for each]
+  C --> D[Claude writes candidates with a source and a quote]
+  D --> E{Plain code opens each source}
+  E -->|page, quote and date found| F[Graded lead]
+  E -->|page would not open| G[Kept, marked ?]
+  E -->|anything missing| H[Thrown out, with the reason]
+```
 
-Some sites refuse automated visits. Those leads stay, marked as unchecked, so you can open the link yourself. What was
-thrown out, and why, is at the bottom of every report. The code is [tools/check.py](tools/check.py).
+Language models invent things, so Claude's word isn't enough to get a company on the list. The whole checker is one file, [tools/check.py](tools/check.py). [docs/CHECKS.md](docs/CHECKS.md) lists every rule and what the rules can't tell you. The main one: the code proves the quote and the date are on the page. It can't prove the event matters, or that the country and size Claude gave are right. Read the source before you call.
 
-Code can't tell you the event matters, or that the size Claude estimated is right. Read the source before you call.
+Sources built in: SEC filings and private raises, federal contracts, clinical trials, FDA recalls, public job boards, and open government data such as permits and inspections. Claude's web search covers news and the rest. [docs/SOURCES.md](docs/SOURCES.md) has the full list, with the paid tools and when they're worth paying for. [docs/SIGNALS.md](docs/SIGNALS.md) is worth reading even if you never run this.
 
-## Where it looks
+## Compared with Clay
 
-Built in: SEC filings and private raises, federal contracts, clinical trials, FDA recalls, public job boards, and
-open government data such as permits, licences and inspections. Claude's web search covers news and the rest. The
-full list, including the paid tools and when they're worth paying for, is in [docs/SOURCES.md](docs/SOURCES.md). The
-signal list is [docs/SIGNALS.md](docs/SIGNALS.md), and it's worth reading without Claude.
+| | open-leads | [Clay](https://www.clay.com/pricing) |
+|---|---|---|
+| Price | free, plus a Claude plan ([Pro is $20 a month](https://claude.com/pricing)) | free tier, paid plans listed from $167 a month |
+| AI web research | Claude Code | Claygent, on every plan |
+| Buying signals | searched when you ask | job change, company news and social listening on Launch and up, web intent on Growth and up |
+| Contact data | none | enrichment from 150+ providers (no phone numbers on the free plan) |
+| CRM sync | none, you get a CSV | Growth and up |
+| Where it runs | your computer, code open | hosted |
 
-SEC filings need your contact, because the SEC asks for one: copy `.env.example` to `.env` and fill it in.
+From Clay's pricing page on November 30, 2026. Clay is a much bigger product, and this covers one job of it. Apollo is a contact database with email sending, and this replaces neither part.
 
-## What it doesn't do
+## Use cases
 
-- Find emails or phone numbers.
-- Send anything to anyone.
-- Scrape LinkedIn or get around a login.
-- Report back to us. There's no tracking in this repo. The links to gtmos.run carry a tag that says they came from here,
-  and that's only seen if you click.
+> Find me leads. We train workers in OSHA compliance for US manufacturers.
 
-You're responsible for how you use what it finds, including the rules on contacting people where they live.
+Fresh citations, new plants, new safety managers.
 
-## What GTM/os does beyond this
+> What are the best buying signals for a company that sells commercial roofing in Texas?
 
-[GTM/os](https://gtmos.run/free-b2b-leads?utm_source=github&utm_medium=open-leads&utm_campaign=readme) is the paid,
-managed version of the idea. It runs every weekday, adds the buyer's email and phone, and delivers to your CRM. The
-first five leads are free, with no card.
+Signals and sources only, no list.
 
-## Help make it better
+> Find me leads. We do validation for life sciences companies getting ready to launch.
 
-Know a public source or a signal that works in your market? Add a row to `docs/SOURCES.md` or `docs/SIGNALS.md` and
-open a pull request. Run `python3 -m unittest` before you send code.
+Phase 3 trials that just completed, with the sponsor.
 
-Claude is made by Anthropic. This project isn't affiliated with or endorsed by them.
+## Configuration
+
+One optional setting. SEC filings need a contact because the SEC asks for one: copy `.env.example` to `.env` and fill it in. The rest is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+## Responsible use
+
+- It doesn't scrape LinkedIn (the code refuses to open it), get around logins or paywalls, or guess emails. Pages are read under robots.txt, with a pause between requests to one host.
+- It sends nothing to anyone. There's no tracking in this repo.
+- Search and page content go to Claude, under your own Claude account's terms.
+- You're responsible for what you do with the list. CAN-SPAM, TCPA, CASL and GDPR apply depending on where the people are, and each source has its own terms.
+- Nobody gets a sales call because someone was just hurt. The skill leaves those companies out until a regulator has acted.
+
+[SECURITY.md](SECURITY.md) covers what happens when a web page tries to mislead Claude.
+
+## Roadmap
+
+- OSHA inspections, FMCSA carriers and the Federal Register as built-in sources
+- Open federal bids from SAM.gov
+- A Windows test run
+- Trying the skill in other coding agents
+
+## Contributing
+
+Know a public source or a signal that works in your market? That's one table row. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Don't want to run this yourself?
+
+[GTM/os](https://gtmos.run/free-b2b-leads?utm_source=github&utm_medium=open-leads&utm_campaign=readme), who made this, watches your market, picks the companies that fit and just moved, adds the buyer's email and phone, and delivers each lead into your CRM. The first five are free, with no card.
+
+---
+
+MIT licensed. Claude is made by Anthropic, and Clay and Apollo belong to their owners. This project isn't affiliated with or endorsed by any of them.

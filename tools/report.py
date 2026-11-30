@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 COLUMNS = ["grade", "kind", "company", "domain", "country", "signal", "happened_on", "reason", "quote", "source_url",
            "checked", "buyer_name", "buyer_title", "buyer_source_url", "opener", "notes"]
-CTA = "https://gtmos.run/free-b2b-leads?utm_source=github&utm_medium=open-leads&utm_campaign=report"
+REPO = "https://github.com/GTMOSrun/open-leads"
 
 
 def e(v):
@@ -38,7 +38,7 @@ def signal_rows(signals, searches, leads, dropped):
         asked[s["signal"]] += 1
         found[s["signal"]] += s["found"]
     for l in leads:
-        kept[l.get("signal")] += l["kind"] == "signal"
+        kept[l.get("signal")] += l["kind"] == "signal" and bool(l.get("checked"))
     rows = [{**s, "asked": asked[s["name"]], "found": found[s["name"]], "kept": kept[s["name"]]} for s in signals]
     return sorted(rows, key=lambda r: (-r["kept"], -r["found"]))
 
@@ -71,7 +71,7 @@ def lead_html(l):
              f'<h3>{e(l["company"])} <span class="m g">{e(l["grade"])}</span></h3>',
              f'<p class="m">{link("https://" + l["domain"], l["domain"])}{e(" · " + l["signal"]) if l.get("signal") and not fit else ""}</p>',
              f'<p>{e(l.get("reason"))}</p>']
-    if not fit:
+    if l.get("quote"):
         parts.append(f'<blockquote>{e(l.get("quote"))} {link(l.get("source_url"), "source")}</blockquote>')
     if who_html:
         parts.append(f"<p>{who_html}</p>")
@@ -82,18 +82,21 @@ def lead_html(l):
 
 
 def write_html(path, profile, signals, leads, dropped, sources, day, sample=False):
-    hot = [l for l in leads if l["kind"] == "signal"]
+    hot = [l for l in leads if l["kind"] == "signal" and l.get("checked")]
+    unread = [l for l in leads if l["kind"] == "signal" and not l.get("checked")]
     fit = [l for l in leads if l["kind"] == "fit"]
-    checked = sum(bool(l.get("checked")) for l in hot)
     out = [f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            f'<title>Leads for {e(profile.get("company"))}</title><style>{CSS}</style><main>']
     if sample:
-        out.append('<p class="m">Sample. Every company, person and link on this page is invented.</p>')
-    out.append(f'<h1>Leads for {e(profile.get("company"))}</h1><p class="m">{e(day)} · {len(hot)} with a dated event, '
-               f'{checked} of those matched to the source page · {len(fit)} on fit alone · {len(dropped)} thrown out</p>'
+        out.append('<p class="m">Demo. Every company, person and link on this page is invented.</p>')
+    out.append(f'<h1>Leads for {e(profile.get("company"))}</h1><p class="m">{e(day)} · {len(hot)} with a dated event found on its source · '
+               f'{len(unread)} we could not check · {len(fit)} on fit alone · {len(dropped)} thrown out</p>'
                f'<p>{e(profile.get("sell"))}</p>')
     if hot:
         out.append("<h2>Something just happened</h2>" + "".join(map(lead_html, hot)))
+    if unread:
+        out.append("<h2>Could not be checked</h2><p>The source would not open for the checker. Read it yourself first.</p>"
+                   + "".join(map(lead_html, unread)))
     if fit:
         out.append("<h2>They fit, nothing has happened yet</h2>" + "".join(map(lead_html, fit)))
     if not leads:
@@ -109,7 +112,7 @@ def write_html(path, profile, signals, leads, dropped, sources, day, sample=Fals
         out.append('<h2>Thrown out</h2><div class="t"><table>')
         out += [f'<tr><td>{e(d["company"])}</td><td>{e(d["why"])}</td></tr>' for d in dropped]
         out.append("</table></div>")
-    out.append(f'<p class="m" style="margin-top:56px">Made with open-leads by <a href="{e(CTA)}">GTM/os</a>. '
-               'GTM/os runs this every weekday and adds the email and phone.</p></main></html>')
+    out.append(f'<p class="m" style="margin-top:56px">Made with <a href="{e(REPO)}">open-leads</a>. Country, size and whether the '
+               "event matters are Claude's reading. Open the source before you call.</p></main></html>")
     with open(path, "w", encoding="utf-8") as f:
         f.write("".join(out))

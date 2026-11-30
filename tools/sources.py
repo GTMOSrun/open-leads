@@ -183,7 +183,9 @@ def records(address, days=90, limit=20, where="", date_column=""):
         ask["$where"] = " AND ".join(clauses)
     base = f"https://{host}/resource/{ident}.json"
     found = net.fetch_json(base + "?" + Q(ask))
-    rows = [row("", "record", str(r.get(date_column, ""))[:10], f"https://{host}/d/{ident}",
+    page = lambda r: (f"{base}?{Q({date_column: r[date_column]})}" if date_column and r.get(date_column)  # that day's rows
+                      else f"https://{host}/d/{ident}")
+    rows = [row("", "record", str(r.get(date_column, ""))[:10], page(r),
                 "; ".join(f"{k}={v}" for k, v in r.items() if not isinstance(v, (dict, list)) and not k.startswith(":")))
             for r in found]
     total = net.fetch_json(base + "?" + Q({"$select": "count(*) as n", **{k: v for k, v in ask.items() if k == "$where"}}))

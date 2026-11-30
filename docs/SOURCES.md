@@ -15,7 +15,7 @@ Run from this folder. Every command takes `--days`, `--limit`, and `--run <run> 
 | `jobs name,name [--match "regex"]` | Greenhouse, Lever, Ashby boards | who is hiring for a role | you bring the company names. Check the board is the company you mean |
 | `datasets "topic place"` | Socrata open data catalogue | finding permits, licences, inspections, violations | cities on other portals |
 | `records host/id --date-column col [--where "..."]` | one open dataset | new rows since a date | company names can be messy |
-| `read <url>` | any public page | confirming what a page says | pages that need a browser |
+| `read <url>` | any public page | confirming what a page says | pages that need a browser, or whose robots.txt says no. Never LinkedIn |
 
 Filings need your contact in `.env`, because the SEC asks for one. See `.env.example`.
 

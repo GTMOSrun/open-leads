@@ -1,0 +1,12 @@
+name: Something is wrong
+description: A crash, or a lead that should have been kept or dropped
+labels: [bug]
+body:
+  - type: textarea
+    attributes: {label: What happened, description: "The command and its output, or the source URL and quote. Leave people's names out."}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: What you expected}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Python version and system, placeholder: "3.12, macOS"}

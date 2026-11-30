@@ -68,6 +68,8 @@ for each candidate, and run two or three searches per signal.
   datasets, then `records <host/id> --date-column <column>` reads one. Permits, licences, inspections and
   violations live here.
 
+`read` obeys robots.txt and never opens LinkedIn. Don't work around it.
+
 If filings say the SEC wants a contact, tell the person about `.env.example` and go on without them.
 
 Never edit `searches.jsonl`: it is the record of what was done.
@@ -93,14 +95,16 @@ Write `leads.json`:
 ```json
 {"leads": [{
   "company": "", "domain": "their own site", "country": "US", "employees": 0, "kind": "signal",
-  "signal": "name from signals.json", "directness": "direct", "window_days": 90, "happened_on": "YYYY-MM-DD",
+  "signal": "name from signals.json", "directness": "direct", "happened_on": "YYYY-MM-DD",
   "reason": "one or two plain sentences: what happened and why it matters to this seller",
   "source_url": "the page that says it", "quote": "eight or more words copied exactly from that page",
   "buyer_name": "", "buyer_title": "", "buyer_source_url": "public page naming them in that job",
   "opener": "one sentence to start a call: the event, its date, one question. No pitch, no product name"}]}
 ```
 
-- `happened_on` is the day of the event, not the day you read about it. Only use a date the page gives.
+- `happened_on` is the day of the event, not the day you read about it. Only use a date the page gives: the checker
+  looks for it there. How old it may be comes from `window_days` in `signals.json`, and never more than 180 days.
+- A fit lead needs a `source_url` and a `quote` too, showing that it fits. Its own about page will do.
 - `quote` is copied, never tidied.
 - `employees` is 0 when you don't know. `country` comes from a page, so leave it empty when none says it.
 - Buyer: an open company page, a filing or a news story. If no public page names the person, leave the name empty
@@ -109,8 +113,9 @@ Write `leads.json`:
 
 ## 5. Check
 
-`python3 leads.py check <run>` opens every source and drops leads whose quote isn't there, whose date is stale,
-whose website belongs to someone else, or who sit outside the profile. Read why each was dropped.
+`python3 leads.py check <run>` opens every source and drops leads whose page doesn't exist, whose quote or date isn't on
+it, whose date is stale, whose website belongs to someone else, or who sit outside the profile. A source that won't open
+(a refusal, a paywall, robots.txt) leaves the lead graded `?`. Look for a page that does open. Read why each was dropped.
 
 Fix a lead only by going back to the source: a better page, the right domain, the exact quote. Never change a
 date, country, size or window to get one through. If fewer than five are left, go back to step 3 once with new

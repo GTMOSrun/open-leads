@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from tools import check, net, report, sources
+from tools import check, demo, net, report, sources
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "output"
@@ -23,11 +23,14 @@ def environment():
             os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
 
-def folder(run):
+def folder(run, make=True):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", run):
         sys.exit("a run name is lower case letters, digits and dashes, like acme-2026-11-30")
     path = OUT / "components" / run
-    path.mkdir(parents=True, exist_ok=True)
+    if make:
+        path.mkdir(parents=True, exist_ok=True)
+    elif not path.is_dir():
+        sys.exit(f"there is no run called {run} in {OUT / 'components'}")
     return path
 
 
@@ -50,6 +53,16 @@ def searches(run):
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def write(run, profile, signals, kept, dropped, sources_, day, sample=False):
+    """The spreadsheet and the page."""
+    paths = OUT / "final" / "leads" / f"{run}.csv", OUT / "final" / "docs" / f"{run}.html"
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    report.write_csv(paths[0], kept)
+    report.write_html(paths[1], profile, signals, kept, dropped, sources_, day, sample)
+    return paths
 
 
 def main(argv=None):
@@ -85,7 +98,7 @@ def main(argv=None):
     s.add_argument("run")
     s = sub.add_parser("report", help="write the spreadsheet and the page")
     s.add_argument("run")
-    s.add_argument("--sample", action="store_true", help=argparse.SUPPRESS)
+    sub.add_parser("demo", help="the checker at work on invented companies: no keys, no network, a second to run")
     a = p.parse_args(argv)
     environment()
 
@@ -99,16 +112,21 @@ def main(argv=None):
         if a.run:
             log(a.run, a.signal, a.cmd, a.query, total, rows)
         print(json.dumps({"total": total, "shown": len(rows), "rows": rows}, indent=1, ensure_ascii=False))
+    elif a.cmd == "demo":
+        demo.run(write)
     elif a.cmd == "read":
         text = net.text_of(net.fetch(a.url if "//" in a.url else "https://" + a.url))
         print(f"<page url={json.dumps(a.url)}>\n{text[:a.chars].replace('</page>', '')}\n</page>")
     elif a.cmd == "log":
         log(a.run, a.signal, "web search", a.query, a.found)
     elif a.cmd == "check":
-        here = folder(a.run)
+        here = folder(a.run, make=False)
+        if not (here / "leads.json").exists():
+            sys.exit(f"{a.run} has no leads.json yet")
         done = searches(a.run)
         dated = {(r["url"], r["date"]) for s in done for r in s["rows"]}
-        kept, dropped = check.check(load(here / "leads.json", {}).get("leads", []), load(here / "profile.json", {}), dated=dated)
+        kept, dropped = check.check(load(here / "leads.json", {}).get("leads", []), load(here / "profile.json", {}),
+                                    load(here / "signals.json", []), dated=dated)
         (here / "checked.json").write_text(json.dumps({"day": date.today().isoformat(), "kept": kept, "dropped": dropped},
                                                       indent=1, ensure_ascii=False), encoding="utf-8")
         for l in kept:
@@ -117,19 +135,14 @@ def main(argv=None):
             print(f"drop  {d['company']}: {d['why']}")
         print(f"{len(kept)} kept, {len(dropped)} dropped")
     elif a.cmd == "report":
-        here = folder(a.run)
+        here = folder(a.run, make=False)
         done = load(here / "checked.json", None)
         if done is None:
             sys.exit(f"run `python3 leads.py check {a.run}` first")
         kept, dropped = done["kept"], done["dropped"]
         signals = report.signal_rows(load(here / "signals.json", []), searches(a.run), kept, dropped)
-        paths = OUT / "final" / "leads" / f"{a.run}.csv", OUT / "final" / "docs" / f"{a.run}.html"
-        for path in paths:
-            path.parent.mkdir(parents=True, exist_ok=True)
-        report.write_csv(paths[0], kept)
-        report.write_html(paths[1], load(here / "profile.json", {}), signals, kept, dropped, load(here / "sources.json", []),
-                          done["day"], a.sample)
-        print(*paths, sep="\n")
+        print(*write(a.run, load(here / "profile.json", {}), signals, kept, dropped, load(here / "sources.json", []), done["day"]),
+              sep="\n")
 
 
 if __name__ == "__main__":
