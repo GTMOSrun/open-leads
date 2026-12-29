@@ -106,7 +106,7 @@ Know a public source or a signal that works in your market? That's one table row
 
 ## Don't want to run this yourself?
 
-[GTM/os](https://gtmos.run/free-b2b-leads?utm_source=github&utm_medium=open-leads&utm_campaign=readme), who made this, watches your market, picks the companies that fit and just moved, adds the buyer's email and phone, and delivers each lead into your CRM. The first five are free, with no card.
+[GTM/os](https://gtmos.run/free-b2b-leads?utm_source=github&utm_medium=open-leads&utm_campaign=readme), who made this, watches your market, picks the companies that fit and just moved, adds the buyer's email and phone, and delivers each lead into your CRM. The first 14 days are free.
 
 ---
 
